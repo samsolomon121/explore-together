@@ -84,6 +84,17 @@ http://127.0.0.1:5000
 
 For remote access, configure an HTTPS tunnel such as Cloudflare Tunnel.
 
+## Screenshots
+
+### 1. Main Page
+![Main Page](screenshots/01-main-page.png)
+
+### 2. Location Sharing
+![Location Sharing](screenshots/02-location-sharing.png)
+
+### 3. Map View
+![Map View](screenshots/03-map-view.png)
+
 ## How It Works
 
 1. The user opens the website.
