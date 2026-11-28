@@ -1,0 +1,304 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Explore Together</title>
+
+    <link rel="stylesheet"
+    href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            font-family: Arial, sans-serif;
+            background: #0b1120;
+            color: white;
+        }
+
+        header {
+            padding: 22px 8%;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid #253047;
+        }
+
+        .logo {
+            font-size: 23px;
+            font-weight: bold;
+            color: #60a5fa;
+        }
+
+        nav a {
+            color: #cbd5e1;
+            text-decoration: none;
+            margin-left: 22px;
+        }
+
+        .hero {
+            padding: 65px 8% 45px;
+            text-align: center;
+        }
+
+        .hero h1 {
+            font-size: 42px;
+            margin-bottom: 12px;
+        }
+
+        .hero h1 span {
+            color: #60a5fa;
+        }
+
+        .hero p {
+            color: #94a3b8;
+            line-height: 1.7;
+        }
+
+        .container {
+            width: 84%;
+            max-width: 1100px;
+            margin: auto;
+        }
+
+        .card {
+            background: #151f33;
+            border: 1px solid #293750;
+            border-radius: 16px;
+            padding: 25px;
+            margin-bottom: 25px;
+        }
+
+        .card h2 {
+            margin-top: 0;
+        }
+
+        .description {
+            color: #94a3b8;
+            line-height: 1.6;
+        }
+
+        button {
+            border: none;
+            border-radius: 8px;
+            padding: 13px 20px;
+            margin: 10px 8px 5px 0;
+            cursor: pointer;
+            font-weight: bold;
+        }
+
+        .start {
+            background: #2563eb;
+            color: white;
+        }
+
+        .stop {
+            background: #334155;
+            color: white;
+        }
+
+        #status {
+            color: #93c5fd;
+            margin-top: 15px;
+        }
+
+        #map {
+            height: 420px;
+            width: 100%;
+            border-radius: 12px;
+            margin-top: 20px;
+        }
+
+        footer {
+            text-align: center;
+            padding: 30px;
+            color: #64748b;
+        }
+
+        @media(max-width: 600px) {
+            .hero h1 {
+                font-size: 30px;
+            }
+
+            nav a {
+                margin-left: 8px;
+                font-size: 13px;
+            }
+
+            .container {
+                width: 92%;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+<header>
+    <div class="logo">Explore Together.</div>
+    <nav>
+        <a href="#home">Home</a>
+        <a href="#sharing">Location Sharing</a>
+        <a href="#map-section">Map</a>
+    </nav>
+</header>
+
+<section class="hero" id="home">
+    <h1>Discover the world.<br>
+    <span>Stay connected.</span></h1>
+
+    <p>
+        Explore places, connect with friends and share
+        your location when you choose.
+    </p>
+</section>
+
+<div class="container">
+
+    <section class="card">
+        <h2>🌍 Explore Together</h2>
+        <p class="description">
+            A space to discover places and stay connected
+            with the people who matter.
+        </p>
+    </section>
+
+    <section class="card" id="sharing">
+        <h2>📍 Share Your Location</h2>
+
+        <p class="description">
+            You can voluntarily share your device's live GPS
+            location. Your location will only be shared after
+            you press Start and grant browser permission.
+            You can stop sharing at any time.
+        </p>
+
+        <button class="start" onclick="startTracking()">
+            Start Sharing
+        </button>
+
+        <button class="stop" onclick="stopTracking()">
+            Stop Sharing
+        </button>
+
+        <p id="status">Location sharing is stopped.</p>
+    </section>
+
+    <section class="card" id="map-section">
+        <h2>🗺️ Live Location Map</h2>
+        <p class="description">
+            Locations shared with this session appear here.
+        </p>
+
+        <div id="map"></div>
+    </section>
+
+</div>
+
+<footer>
+    Explore Together © 2026 | Built with Flask and OpenStreetMap
+</footer>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+<script>
+    const map = L.map('map').setView([20, 78], 5);
+
+    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        attribution: '&copy; OpenStreetMap contributors'
+    }).addTo(map);
+
+    let marker = null;
+    let watchId = null;
+
+    function startTracking() {
+        if (!navigator.geolocation) {
+            document.getElementById("status").innerText =
+                "GPS is not supported.";
+            return;
+        }
+
+        if (watchId !== null) return;
+
+        document.getElementById("status").innerText =
+            "Requesting location permission...";
+
+        watchId = navigator.geolocation.watchPosition(
+            async function(position) {
+                const latitude = position.coords.latitude;
+                const longitude = position.coords.longitude;
+
+                document.getElementById("status").innerText =
+                    "Your location is being shared.";
+
+                await fetch("/location", {
+                    method: "POST",
+                    headers: {
+                        "Content-Type": "application/json"
+                    },
+                    body: JSON.stringify({
+                        latitude: latitude,
+                        longitude: longitude
+                    })
+                });
+            },
+
+            function(error) {
+                document.getElementById("status").innerText =
+                    "Location error: " + error.message;
+
+                watchId = null;
+            },
+
+            {
+                enableHighAccuracy: true
+            }
+        );
+    }
+
+    function stopTracking() {
+        if (watchId !== null) {
+            navigator.geolocation.clearWatch(watchId);
+            watchId = null;
+        }
+
+        document.getElementById("status").innerText =
+            "Location sharing stopped.";
+    }
+
+    async function updateMap() {
+        try {
+            const response = await fetch("/get-location");
+            const location = await response.json();
+
+            if (location.latitude !== null &&
+                location.longitude !== null) {
+
+                const position = [
+                    location.latitude,
+                    location.longitude
+                ];
+
+                if (marker === null) {
+                    marker = L.marker(position).addTo(map);
+                } else {
+                    marker.setLatLng(position);
+                }
+
+                map.setView(position, 16);
+            }
+        } catch (error) {
+            console.log("Map update failed:", error);
+        }
+    }
+
+    setInterval(updateMap, 2000);
+</script>
+
+</body>
+</html>
